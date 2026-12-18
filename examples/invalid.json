@@ -1,0 +1,42 @@
+{
+  "version": "4",
+  "groupKey": "{}:{}",
+  "truncatedAlerts": 0,
+  "status": "firing",
+  "receiver": "alert-receiver",
+  "groupLabels": {},
+  "commonLabels": {},
+  "commonAnnotations": {},
+  "externalURL": "http://alertmanager.example:9093",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighLatency",
+        "severity": "critical",
+        "service": "search"
+      },
+      "annotations": {
+        "summary": "HighLatency example"
+      },
+      "startsAt": "2026-12-18T09:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://prometheus.example:9090/graph",
+      "fingerprint": "e5b4a7f5c2360005"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "severity": "critical",
+        "service": "search"
+      },
+      "annotations": {
+        "summary": " example"
+      },
+      "startsAt": "2026-12-18T09:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://prometheus.example:9090/graph",
+      "fingerprint": "f6a5b8e4d3450006"
+    }
+  ]
+}

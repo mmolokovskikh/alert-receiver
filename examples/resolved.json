@@ -1,0 +1,29 @@
+{
+  "version": "4",
+  "groupKey": "{}:{}",
+  "truncatedAlerts": 0,
+  "status": "resolved",
+  "receiver": "alert-receiver",
+  "groupLabels": {},
+  "commonLabels": {},
+  "commonAnnotations": {},
+  "externalURL": "http://alertmanager.example:9093",
+  "alerts": [
+    {
+      "status": "resolved",
+      "labels": {
+        "alertname": "HighErrorRate",
+        "severity": "critical",
+        "service": "checkout-api",
+        "namespace": "prod"
+      },
+      "annotations": {
+        "summary": "HighErrorRate example"
+      },
+      "startsAt": "2026-12-18T08:02:30Z",
+      "endsAt": "2026-12-18T09:10:00Z",
+      "generatorURL": "http://prometheus.example:9090/graph",
+      "fingerprint": "b2e1d4c8f6a90002"
+    }
+  ]
+}

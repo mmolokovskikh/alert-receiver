@@ -1,0 +1,77 @@
+{
+  "version": "4",
+  "groupKey": "{}:{}",
+  "truncatedAlerts": 0,
+  "status": "firing",
+  "receiver": "alert-receiver",
+  "groupLabels": {},
+  "commonLabels": {},
+  "commonAnnotations": {},
+  "externalURL": "http://alertmanager.example:9093",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "DiskAlmostFull",
+        "severity": "warning",
+        "instance": "db-01:9100",
+        "mountpoint": "/var/lib/postgresql"
+      },
+      "annotations": {
+        "summary": "DiskAlmostFull example"
+      },
+      "startsAt": "2026-12-18T06:15:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://prometheus.example:9090/graph",
+      "fingerprint": "a1f0c3d9e5b70001"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighErrorRate",
+        "severity": "critical",
+        "service": "checkout-api",
+        "namespace": "prod"
+      },
+      "annotations": {
+        "summary": "HighErrorRate example"
+      },
+      "startsAt": "2026-12-18T08:02:30Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://prometheus.example:9090/graph",
+      "fingerprint": "b2e1d4c8f6a90002"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "InstanceDown",
+        "severity": "critical",
+        "instance": "worker-07:9100",
+        "job": "node"
+      },
+      "annotations": {
+        "summary": "InstanceDown example"
+      },
+      "startsAt": "2026-12-18T08:40:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://prometheus.example:9090/graph",
+      "fingerprint": "c3d2e5b7a0180003"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "CertificateExpiringSoon",
+        "severity": "info",
+        "service": "gateway",
+        "namespace": "prod"
+      },
+      "annotations": {
+        "summary": "CertificateExpiringSoon example"
+      },
+      "startsAt": "2026-12-17T22:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://prometheus.example:9090/graph",
+      "fingerprint": "d4c3f6a6b1270004"
+    }
+  ]
+}
