@@ -16,7 +16,9 @@ import (
 	"time"
 )
 
-const maxBodyBytes = 1 << 20 // 1 MiB
+// Alertmanager sends a whole group in one request and drops it on a 4xx, so the
+// limit has to fit a large incident.
+const maxBodyBytes = 10 << 20 // 10 MiB
 
 //go:embed templates/index.html
 var indexHTML string

@@ -82,6 +82,20 @@ func TestFireRepeatDistinctAndResolve(t *testing.T) {
 	}
 }
 
+// Valid for Alertmanager, so it must not block the rest of its group.
+func TestAlertWithoutName(t *testing.T) {
+	h := testHandler()
+	post(t, h, payload(
+		validAlert,
+		strings.Replace(with(`"alertname":"CPU",`, ``), `"f1"`, `"f2"`, 1),
+		strings.Replace(with(`"CPU"`, `" "`), `"f1"`, `"f3"`, 1),
+	))
+	alerts := get[[]Alert](t, h, "/api/alerts")
+	if len(alerts) != 3 || alerts[0].Name != "CPU" || alerts[1].Name != "unknown" || alerts[2].Name != "unknown" {
+		t.Fatalf("unexpected alerts: %+v", alerts)
+	}
+}
+
 func TestSeverityFilter(t *testing.T) {
 	h := testHandler()
 	post(t, h, payload(
@@ -138,7 +152,6 @@ func TestRejectedRequestsLeaveStateUnchanged(t *testing.T) {
 		{"labels type", payload(with(`{"alertname":"CPU","severity":"critical"}`, `[]`)), 400, "alerts[0].labels"},
 		{"label value type", payload(with(`"critical"`, `5`)), 400, "alerts[0].labels"},
 		{"null label", payload(with(`"critical"`, `null`)), 400, "alerts[0].labels.severity"},
-		{"alertname", payload(with(`"CPU"`, `" "`)), 400, "alerts[0].labels.alertname"},
 		{"missing startsAt", payload(with(`"startsAt":"2026-01-02T03:00:00Z",`, ``)), 400, "alerts[0].startsAt"},
 		{"zero startsAt", payload(with(`2026-01-02T03:00:00Z`, `0001-01-01T00:00:00Z`)), 400, "alerts[0].startsAt"},
 		{"bad startsAt", payload(with(`2026-01-02T03:00:00Z`, `yesterday`)), 400, "alerts[0].startsAt"},

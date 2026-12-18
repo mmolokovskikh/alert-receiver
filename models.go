@@ -9,9 +9,9 @@ import (
 )
 
 const (
-	statusFiring    = "firing"
-	statusResolved  = "resolved"
-	unknownSeverity = "unknown"
+	statusFiring   = "firing"
+	statusResolved = "resolved"
+	unknown        = "unknown"
 )
 
 // Alert is a firing alert as stored and returned by the API.
@@ -98,10 +98,6 @@ func parseAlert(path string, raw json.RawMessage) (Change, error) {
 		}
 		labels[key] = *value
 	}
-	if strings.TrimSpace(labels["alertname"]) == "" {
-		return Change{}, fmt.Errorf("%s.labels.alertname: is required", path)
-	}
-
 	startsAt, err := time.Parse(time.RFC3339, w.StartsAt)
 	if err != nil || startsAt.IsZero() {
 		return Change{}, fmt.Errorf("%s.startsAt: must be a non-zero RFC 3339 timestamp, got %q", path, w.StartsAt)
@@ -112,20 +108,25 @@ func parseAlert(path string, raw json.RawMessage) (Change, error) {
 		}
 	}
 
-	severity := labels["severity"]
-	if strings.TrimSpace(severity) == "" {
-		severity = unknownSeverity
-	}
 	return Change{
 		Status: w.Status,
 		Alert: Alert{
 			Fingerprint: w.Fingerprint,
-			Name:        labels["alertname"],
-			Severity:    severity,
+			Name:        orUnknown(labels["alertname"]),
+			Severity:    orUnknown(labels["severity"]),
 			StartsAt:    startsAt.UTC(),
 			Labels:      labels,
 		},
 	}, nil
+}
+
+// orUnknown names a missing label. Alertmanager allows alerts without alertname
+// or severity, and rejecting one would block its whole group.
+func orUnknown(value string) string {
+	if strings.TrimSpace(value) == "" {
+		return unknown
+	}
+	return value
 }
 
 func validStatus(s string) bool { return s == statusFiring || s == statusResolved }

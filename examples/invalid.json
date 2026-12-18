@@ -27,13 +27,14 @@
     {
       "status": "firing",
       "labels": {
+        "alertname": "BrokenTimestamp",
         "severity": "critical",
         "service": "search"
       },
       "annotations": {
         "summary": " example"
       },
-      "startsAt": "2026-12-18T09:00:00Z",
+      "startsAt": "yesterday",
       "endsAt": "0001-01-01T00:00:00Z",
       "generatorURL": "http://prometheus.example:9090/graph",
       "fingerprint": "f6a5b8e4d3450006"
