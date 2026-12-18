@@ -24,6 +24,9 @@ post resolved    # HighErrorRate disappears
 curl -s 'http://localhost:8080/api/alerts?severity=critical'; curl -s http://localhost:8080/api/summary
 ```
 
+Or use the script, which sends alerts timed relative to now: `scripts/test-alerts.sh [fire|resolve|invalid] [alertname]`
+(set `URL=` for another address).
+
 Real Alertmanager receiver: `webhook_configs: [{url: "http://HOST:8080/webhook", send_resolved: true}]`
 
 ## Main steps
@@ -50,7 +53,7 @@ Read the exercise → parsing and validation → in-memory store → HTTP API an
 ## AI usage
 
 Claude Code (Claude Sonnet 5.5), driven by `DEVX-2_IMPLEMENTATION_PROMPT.md`, generated the code, tests, examples,
-Dockerfile and these notes. Checks it ran: `gofmt`, `go vet`, `go test -race`, `go test -cover` (81.7%), `go build`
+Dockerfile, test script and these notes. Checks it ran: `gofmt`, `go vet`, `go test -race`, `go test -cover` (81.7%), `go build`
 (Go 1.27.5), the demo with curl against `go run .`, a Docker build with health check, and a dashboard screenshot.
 No real Alertmanager was used.
 
