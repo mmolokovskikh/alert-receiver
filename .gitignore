@@ -1,0 +1,11 @@
+# Build output
+/alert-receiver
+*.test
+*.out
+*.tar.gz
+
+# Local secrets and editor files
+.env
+.env.*
+.idea/
+.vscode/
