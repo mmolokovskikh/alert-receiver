@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -96,6 +97,63 @@ func TestAlertWithoutName(t *testing.T) {
 	}
 }
 
+func TestRepeatedFiringUpdatesAlert(t *testing.T) {
+	h := testHandler()
+	post(t, h, payload(validAlert))
+	post(t, h, payload(with(`"critical"`, `"warning","pod":"api-1"`)))
+	alerts := get[[]Alert](t, h, "/api/alerts")
+	if len(alerts) != 1 || alerts[0].Severity != "warning" || alerts[0].Labels["pod"] != "api-1" {
+		t.Fatalf("alert not updated: %+v", alerts)
+	}
+}
+
+func TestTruncatedNotificationKeepsOtherAlerts(t *testing.T) {
+	h := testHandler()
+	post(t, h, payload(validAlert))
+	for i, count := range []string{"0", "7"} {
+		next := strings.Replace(with(`"f1"`, `"f1`+count+`"`), `"CPU"`, `"Disk"`, 1)
+		post(t, h, strings.Replace(payload(next), `"version"`, `"truncatedAlerts":`+count+`,"version"`, 1))
+		if got := get[[]Alert](t, h, "/api/alerts"); len(got) != i+2 {
+			t.Fatalf("truncatedAlerts=%s: got %+v", count, got)
+		}
+	}
+}
+
+func TestNoStoreHeader(t *testing.T) {
+	h := testHandler()
+	for _, target := range []string{"/", "/api/alerts", "/api/alerts?severity=critical", "/api/summary"} {
+		if got := do(h, http.MethodGet, target, "").Header().Get("Cache-Control"); got != "no-store" {
+			t.Errorf("%s: Cache-Control = %q", target, got)
+		}
+	}
+}
+
+// Meaningful under -race.
+func TestConcurrentRequests(t *testing.T) {
+	h := testHandler()
+	resolved := with(`"status":"firing"`, `"status":"resolved"`)
+	var wg sync.WaitGroup
+	for i := range 20 {
+		wg.Go(func() {
+			body := payload(validAlert)
+			if i%2 == 1 {
+				body = payload(resolved)
+			}
+			if w := do(h, http.MethodPost, "/webhook", body); w.Code != http.StatusOK {
+				t.Errorf("POST: %d %s", w.Code, w.Body)
+			}
+		})
+		wg.Go(func() {
+			for _, target := range []string{"/", "/api/alerts", "/api/summary"} {
+				if w := do(h, http.MethodGet, target, ""); w.Code != http.StatusOK {
+					t.Errorf("GET %s: %d", target, w.Code)
+				}
+			}
+		})
+	}
+	wg.Wait()
+}
+
 func TestSeverityFilter(t *testing.T) {
 	h := testHandler()
 	post(t, h, payload(
@@ -131,6 +189,10 @@ func TestRejectedRequestsLeaveStateUnchanged(t *testing.T) {
 
 	other := with(`"f1"`, `"new"`)
 	resolveExisting := with(`"status":"firing"`, `"status":"resolved"`)
+	// A batch that would change the store, followed by one broken alert.
+	batchWith := func(old, new string) string {
+		return payload(resolveExisting, other, strings.Replace(with(old, new), `"f1"`, `"bad"`, 1))
+	}
 	tests := []struct {
 		name, body string
 		code       int
@@ -157,6 +219,15 @@ func TestRejectedRequestsLeaveStateUnchanged(t *testing.T) {
 		{"bad startsAt", payload(with(`2026-01-02T03:00:00Z`, `yesterday`)), 400, "alerts[0].startsAt"},
 		{"bad endsAt", payload(with(`0001-01-01T00:00:00Z`, `later`)), 400, "alerts[0].endsAt"},
 		{"second alert invalid", payload(resolveExisting, other, with(`"f1"`, `""`)), 400, "alerts[2].fingerprint"},
+		{"missing labels", batchWith(`"labels":{"alertname":"CPU","severity":"critical"},`, ``), 400, "alerts[2].labels:"},
+		{"null labels", batchWith(`{"alertname":"CPU","severity":"critical"}`, `null`), 400, "alerts[2].labels:"},
+		{"empty labels", batchWith(`{"alertname":"CPU","severity":"critical"}`, `{}`), 400, "alerts[2].labels:"},
+		{"string labels", batchWith(`{"alertname":"CPU","severity":"critical"}`, `"CPU"`), 400, "alerts[2].labels"},
+		{"object label value", batchWith(`"critical"`, `{}`), 400, "alerts[2].labels"},
+		{"bool label value", batchWith(`"critical"`, `true`), 400, "alerts[2].labels"},
+		{"null alertname", batchWith(`"CPU"`, `null`), 400, "alerts[2].labels.alertname"},
+		{"negative truncated", strings.Replace(payload(resolveExisting, other), `"version"`, `"truncatedAlerts":-1,"version"`, 1), 400, "truncatedAlerts"},
+		{"truncated type", strings.Replace(payload(resolveExisting, other), `"version"`, `"truncatedAlerts":"1","version"`, 1), 400, "truncatedAlerts"},
 		{"too large", payload(other) + strings.Repeat(" ", maxBodyBytes), 413, "exceeds"},
 	}
 	for _, tt := range tests {

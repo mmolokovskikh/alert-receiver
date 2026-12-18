@@ -32,14 +32,23 @@ alert_json() {
     "$1" "test-$2" "$(minutes_ago "$4")" "$2" "$3" "${5%%=*}" "${5#*=}"
 }
 
-# send status alerts-json
+# send expected-http-code status alerts-json
+# Fails on a transport error or any other status. Errors are checked explicitly
+# because "set -e" is ignored when a function is called in a condition.
 send() {
-  local response code
+  local expected=$1 response code rc=0
   response=$(curl -sS --max-time 10 -w '\n%{http_code}' -H 'Content-Type: application/json' \
-    --data-binary "{\"version\":\"4\",\"status\":\"$1\",\"alerts\":[$2]}" "$URL/webhook")
+    --data-binary "{\"version\":\"4\",\"status\":\"$2\",\"alerts\":[$3]}" "$URL/webhook") || rc=$?
   code=${response##*$'\n'}
   echo "HTTP $code ${response%$'\n'*}"
-  [[ $code == 200 ]]
+  if ((rc != 0)); then
+    echo "error: request to $URL/webhook failed (curl exit $rc)" >&2
+    return 1
+  fi
+  if [[ $code != "$expected" ]]; then
+    echo "error: expected HTTP $expected, got HTTP $code" >&2
+    return 1
+  fi
 }
 
 action=${1:-fire}
@@ -60,15 +69,12 @@ case $action in
       echo "unknown alert: $only; known: $(printf '%s\n' "${ALERTS[@]}" | cut -d'|' -f1 | tr '\n' ' ')" >&2
       exit 2
     fi
-    send "$status" "$(IFS=,; echo "${batch[*]}")"
+    send 200 "$status" "$(IFS=,; echo "${batch[*]}")" || exit 1
     ;;
   invalid)
     # The second alert has no fingerprint, so the whole batch must be rejected.
     ok=$(alert_json firing TestMustNotAppear critical 1 job=test)
-    if send firing "$ok,{\"status\":\"firing\"}"; then
-      echo "error: the invalid batch was accepted" >&2
-      exit 1
-    fi
+    send 400 firing "$ok,{\"status\":\"firing\"}" || exit 1
     ;;
   *) usage ;;
 esac

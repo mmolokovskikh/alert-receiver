@@ -64,6 +64,9 @@ func parseNotification(body []byte) (Notification, error) {
 	if !validStatus(env.Status) {
 		return Notification{}, fmt.Errorf(`status: must be "firing" or "resolved", got %q`, env.Status)
 	}
+	if env.TruncatedAlerts < 0 {
+		return Notification{}, fmt.Errorf("truncatedAlerts: must not be negative, got %d", env.TruncatedAlerts)
+	}
 	if len(env.Alerts) == 0 {
 		return Notification{}, errors.New("alerts: must be a non-empty array")
 	}
@@ -91,6 +94,11 @@ func parseAlert(path string, raw json.RawMessage) (Change, error) {
 		return Change{}, fmt.Errorf("%s.fingerprint: is required", path)
 	}
 
+	// Alertmanager never sends an alert without labels: its label sets have at
+	// least one pair. Which labels are present is not restricted.
+	if len(w.Labels) == 0 {
+		return Change{}, fmt.Errorf("%s.labels: must be a non-empty object of strings", path)
+	}
 	labels := make(map[string]string, len(w.Labels))
 	for key, value := range w.Labels {
 		if value == nil {

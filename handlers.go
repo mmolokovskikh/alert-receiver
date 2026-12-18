@@ -80,10 +80,12 @@ func (s *server) webhook(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) alerts(w http.ResponseWriter, r *http.Request) {
 	severity := r.URL.Query().Get("severity")
+	noStore(w)
 	writeJSON(w, http.StatusOK, filterBySeverity(s.store.Snapshot(), severity))
 }
 
 func (s *server) summary(w http.ResponseWriter, _ *http.Request) {
+	noStore(w)
 	writeJSON(w, http.StatusOK, summarize(s.store.Snapshot()))
 }
 
@@ -145,8 +147,13 @@ func (s *server) dashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
+	noStore(w)
 	_, _ = w.Write(buf.Bytes())
+}
+
+// noStore keeps browsers and proxies from showing a stale list of alerts.
+func noStore(w http.ResponseWriter) {
+	w.Header().Set("Cache-Control", "no-store")
 }
 
 func severityRank(severity string) int {
